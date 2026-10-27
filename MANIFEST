@@ -65,6 +65,7 @@ t/118_boolean_values.t
 t/119_incr_parse_utf8.t
 t/120_incr_parse_truncated.t
 t/121_reentrant.t
+t/122_incr_max_size.t
 t/core_bools.t
 t/gh_28_json_test_suite.t
 t/gh_29_trailing_false_value.t

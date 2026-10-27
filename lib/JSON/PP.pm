@@ -1458,8 +1458,9 @@ sub incr_parse {
         $self->{incr_text} .= $text;
     }
 
+    my $max_size = $coder->get_max_size;
+
     if ( defined wantarray ) {
-        my $max_size = $coder->get_max_size;
         my $p = $self->{incr_pos};
         my @ret;
         {
@@ -1467,8 +1468,11 @@ sub incr_parse {
                 unless ( $self->{incr_nest} <= 0 and $self->{incr_mode} == INCR_M_JSON ) {
                     $self->_incr_parse( $coder );
 
-                    if ( $max_size and $self->{incr_pos} > $max_size ) {
-                        Carp::croak("attempted decode of JSON text of $self->{incr_pos} bytes size, but max_size is set to $max_size");
+                    # the completed JSON text once there is one, else everything buffered
+                    my $size = ( $self->{incr_nest} <= 0 and $self->{incr_mode} == INCR_M_JSON )
+                             ? $self->{incr_pos} : do { use bytes; length $self->{incr_text} };
+                    if ( $max_size and $size > $max_size ) {
+                        Carp::croak("attempted decode of JSON text of $size bytes size, but max_size is set to $max_size");
                     }
                     unless ( $self->{incr_nest} <= 0 and $self->{incr_mode} == INCR_M_JSON ) {
                         # as an optimisation, do not accumulate white space in the incr buffer
@@ -1500,6 +1504,13 @@ sub incr_parse {
         }
         else { # in scalar context
             return defined $ret[0] ? $ret[0] : undef;
+        }
+    }
+    elsif ( $max_size ) {
+        # void context only appends, but the buffered text must still respect max_size
+        my $size = do { use bytes; length $self->{incr_text} };
+        if ( $size > $max_size ) {
+            Carp::croak("attempted decode of JSON text of $size bytes size, but max_size is set to $max_size");
         }
     }
 }
@@ -2318,6 +2329,10 @@ effect on C<encode> (yet).
 
 If no argument is given, the limit check will be deactivated (same as when
 C<0> is specified).
+
+The limit also applies to the incremental parser: C<incr_parse> croaks when
+a JSON text, or the input buffered while waiting for a complete one, exceeds
+it, in every calling context.
 
 See L<JSON::XS/SECURITY CONSIDERATIONS> for more info on why this is useful.
 
