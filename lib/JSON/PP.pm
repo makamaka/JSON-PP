@@ -689,9 +689,9 @@ BEGIN {
     }
 
     sub PP_decode_json {
-        my ($self, $text, $want_offset) = @_;
+        my ($self, $text, $want_offset, $start) = @_;
 
-        @$self{qw/at ch depth/} = (0, '', 0);
+        @$self{qw/at ch depth/} = ($start || 0, '', 0);
 
         if ( !defined $text or ref $text ) {
             $self->_decode_error("malformed JSON string, neither array, object, number, string or atom");
@@ -699,17 +699,20 @@ BEGIN {
 
         my $props = $self->{PROPS};
 
-        if ( $self->{PROPS}[P_UTF8] ) {
-            my $encoding = _detect_utf_encoding($text);
-            if ($encoding ne 'UTF-8' and $encoding ne 'unknown') {
-                require Encode;
-                Encode::from_to($text, $encoding, 'utf-8');
-            } else {
-                utf8::downgrade( $text, 1 ) or Carp::croak("Wide character in subroutine entry");
+        # Incremental batches are already encoded and use absolute byte offsets.
+        if (!defined $start) {
+            if ( $self->{PROPS}[P_UTF8] ) {
+                my $encoding = _detect_utf_encoding($text);
+                if ($encoding ne 'UTF-8' and $encoding ne 'unknown') {
+                    require Encode;
+                    Encode::from_to($text, $encoding, 'utf-8');
+                } else {
+                    utf8::downgrade( $text, 1 ) or Carp::croak("Wide character in subroutine entry");
+                }
             }
-        }
-        else {
-            utf8::encode( $text );
+            else {
+                utf8::encode( $text );
+            }
         }
 
         $self->{len}  = length $text;
@@ -1247,7 +1250,7 @@ BEGIN {
         # comprise a well-formed UTF-8 encoded character, in which case,
         # return those bytes, setting $utf8_len to their count.
 
-        my $start_point = substr($self->{text}, $self->{at} - 1);
+        my $start_point = substr($self->{text}, $self->{at} - 1, $max_unicode_length);
 
         # Look no further than the maximum number of bytes in a single
         # character
@@ -1461,45 +1464,68 @@ sub incr_parse {
     my $max_size = $coder->get_max_size;
 
     if ( defined wantarray ) {
-        my $p = $self->{incr_pos};
+        my $wantarray = wantarray;
+        my $character_input = !$coder->get_utf8;
+        # Work on byte offsets within this batch: repeated character-offset
+        # lookups into a long Unicode buffer can take quadratic time.
+        if ($character_input) {
+            my $prefix = substr($self->{incr_text}, 0, $self->{incr_pos});
+            utf8::encode($prefix);
+            $self->{incr_pos} = length $prefix;
+            utf8::encode($self->{incr_text});
+        } else {
+            utf8::downgrade($self->{incr_text}, 1) or Carp::croak("Wide character in subroutine entry");
+        }
+        my $start = 0; # byte offset of the text not yet returned
         my @ret;
-        {
-            do {
+        my $ok = eval {
+            while (1) {
                 unless ( $self->{incr_nest} <= 0 and $self->{incr_mode} == INCR_M_JSON ) {
                     $self->_incr_parse( $coder );
 
                     # the completed JSON text once there is one, else everything buffered
-                    my $size = ( $self->{incr_nest} <= 0 and $self->{incr_mode} == INCR_M_JSON )
-                             ? $self->{incr_pos} : do { use bytes; length $self->{incr_text} };
+                    my $size = ( ( $self->{incr_nest} <= 0 and $self->{incr_mode} == INCR_M_JSON )
+                               ? $self->{incr_pos} : length $self->{incr_text} ) - $start;
                     if ( $max_size and $size > $max_size ) {
                         Carp::croak("attempted decode of JSON text of $size bytes size, but max_size is set to $max_size");
                     }
                     unless ( $self->{incr_nest} <= 0 and $self->{incr_mode} == INCR_M_JSON ) {
                         # as an optimisation, do not accumulate white space in the incr buffer
                         if ( $self->{incr_mode} == INCR_M_WS and $self->{incr_pos} ) {
-                            $self->{incr_pos} = 0;
-                            $self->{incr_text} = '';
+                            $start = $self->{incr_pos};
                         }
                         last;
                     }
                 }
 
-                unless ( $coder->get_utf8 ) {
-                    utf8::decode( $self->{incr_text} );
-                }
-
-                my ($obj, $offset) = $coder->PP_decode_json( $self->{incr_text}, 0x00000001 );
+                # Decode in place instead of copying and transcoding the
+                # remaining buffer for every value.
+                my ($obj, $offset) = $coder->PP_decode_json( $self->{incr_text}, 0x00000001, $start );
                 push @ret, $obj;
-                use bytes;
-                $self->{incr_text} = substr( $self->{incr_text}, $offset || 0 );
-                $self->{incr_pos} = 0;
+                $start = $offset;
+                $self->{incr_pos} = $start;
                 $self->{incr_nest} = 0;
                 $self->{incr_mode} = 0;
-                last unless wantarray;
-            } while ( wantarray );
+                last unless $wantarray;
+            }
+            1;
+        };
+        my $error = $@;
+        # Remove the returned values once per call, also on failure, so that
+        # incr_skip still refers to the value that failed.
+        if ($start) {
+            substr($self->{incr_text}, 0, $start, '');
+            $self->{incr_pos} -= $start;
         }
+        if ($character_input) {
+            my $prefix = substr($self->{incr_text}, 0, $self->{incr_pos});
+            utf8::decode($prefix);
+            $self->{incr_pos} = length $prefix;
+            utf8::decode($self->{incr_text});
+        }
+        die $error unless $ok;
 
-        if ( wantarray ) {
+        if ( $wantarray ) {
             return @ret;
         }
         else { # in scalar context
