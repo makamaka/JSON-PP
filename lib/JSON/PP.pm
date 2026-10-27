@@ -997,7 +997,11 @@ BEGIN {
         $self->_next_chr();
         $self->_white();
 
+        # a "(" here recurses straight back into _tag, so charge it against max_depth
+        $self->_decode_error('json text or perl structure exceeds maximum nesting level (max_depth set too low?)')
+                                                    if (++$self->{depth} > $self->{max_depth});
         my $tag = $self->_value();
+        --$self->{depth};
         return unless defined $tag;
         $self->_decode_error('malformed JSON string, (tag) must be a string') if ref $tag;
 
@@ -1011,7 +1015,17 @@ BEGIN {
         $self->_next_chr();
         $self->_white();
 
-        my $val = $self->_value();
+        my $val;
+        if (defined $self->{ch} and $self->{ch} eq '[') {
+            $val = $self->_value(); # _array charges this level itself
+        }
+        else {
+            # ("a")("a")... recurses through the value too
+            $self->_decode_error('json text or perl structure exceeds maximum nesting level (max_depth set too low?)')
+                                                    if (++$self->{depth} > $self->{max_depth});
+            $val = $self->_value();
+            --$self->{depth};
+        }
         return unless defined $val;
         $self->_decode_error('malformed JSON string, tag value must be an array') unless ref $val eq 'ARRAY';
 
