@@ -68,6 +68,7 @@ t/121_reentrant.t
 t/122_incr_max_size.t
 t/123_decode_scaling.t
 t/124_tag_depth.t
+t/125_bignum_output.t
 t/core_bools.t
 t/gh_28_json_test_suite.t
 t/gh_29_trailing_false_value.t

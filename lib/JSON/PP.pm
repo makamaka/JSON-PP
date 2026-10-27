@@ -390,7 +390,16 @@ sub allow_bigint {
                     return $self->object_to_json( $result );
                 }
 
-                return "$obj" if ( $self->{PROPS}[P_ALLOW_BIGNUM] and _is_bignum($obj) );
+                if ( $self->{PROPS}[P_ALLOW_BIGNUM] and _is_bignum($obj) ) {
+                    if ( $obj->isa('Math::BigFloat') ) {
+                        # Inspect the compact form before stringification can
+                        # expand an untrusted exponent into millions of zeros.
+                        my $compact = $obj->bsstr;
+                        return $compact if $compact =~ /e[+-]?([0-9]+)\z/
+                            and (length($1) > 2 or $1 > 64);
+                    }
+                    return "$obj";
+                }
 
                 if ($self->{PROPS}[P_ALLOW_BLESSED]) {
                     return $self->blessed_to_json($obj) if ($self->{PROPS}[P_AS_NONBLESSED]); # will be removed.
@@ -2463,6 +2472,11 @@ big integers Perl cannot handle as integer into L<Math::BigInt>
 objects and convert floating numbers into L<Math::BigFloat>
 objects. C<encode> will convert C<Math::BigInt> and C<Math::BigFloat>
 objects into JSON numbers.
+
+For C<Math::BigFloat> values whose mantissa exponent has an absolute value
+greater than 64, C<encode> uses scientific notation. This preserves the numeric
+value without expanding a short exponent into an arbitrarily large string.
+Smaller exponents retain the usual decimal representation.
 
    $json->allow_nonref->allow_bignum;
    $bigfloat = $json->decode('2.000000000000000000000000001');
