@@ -29,10 +29,15 @@ my $obj = bless {}, 'Tagged::Values';
     is $json->encode([$obj]), '[("Tagged::Values")[]]', 'an empty FREEZE result';
 }
 
+# as in JSON::XS, a tag takes no nesting level of its own when encoding,
+# but arrays and hashes among the FREEZE results still do
 {
-    local @Tagged::Values::freeze = (sub { bless {}, q{Tagged::Values} }); # a new object every time
-    my $enc = eval { $json->encode($obj) };
-    like $@, qr/maximum nesting/, 'nested tagged values are charged against max_depth';
+    local @Tagged::Values::freeze = ([1]);
+    my $shallow = JSON::PP->new->allow_tags->max_depth(1);
+    is $shallow->encode($obj), '("Tagged::Values")[[1]]', 'a tag takes no nesting level';
+    local @Tagged::Values::freeze = ([[1]]);
+    eval { $shallow->encode($obj) };
+    like $@, qr/maximum nesting/, 'FREEZE results still obey max_depth';
 }
 
 {

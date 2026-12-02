@@ -373,11 +373,9 @@ sub allow_bigint {
                             ) );
                         }
                     }
-                    # FREEZE results are perl values: encode them like array elements
-                    encode_error("json text or perl structure exceeds maximum nesting level (max_depth set too low?)")
-                                         if (++$self->{depth} > $self->{max_depth});
+                    # FREEZE results are perl values: encode them like array elements, but
+                    # without a nesting level of their own, as JSON::XS does
                     my $values = join(',', map { ref($_) ? $self->object_to_json($_) : $self->value_to_json($_) } @results);
-                    --$self->{depth};
                     return '(' . $self->string_to_json($obj_class) . ')[' . $values . ']';
                 }
 
