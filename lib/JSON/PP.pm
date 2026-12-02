@@ -700,7 +700,7 @@ BEGIN {
     sub PP_decode_json {
         my ($self, $text, $want_offset, $start) = @_;
 
-        @$self{qw/at ch depth/} = ($start || 0, '', 0);
+        @$self{qw/at ch depth start/} = ($start || 0, '', 0, $start || 0);
 
         if ( !defined $text or ref $text ) {
             $self->_decode_error("malformed JSON string, neither array, object, number, string or atom");
@@ -1315,6 +1315,7 @@ BEGIN {
         my $error  = shift;
         my $no_rep = shift;
         my $str    = defined $self->{text} ? substr($self->{text}, $self->{at}) : '';
+        my $offset = $self->{at} - ($self->{start} || 0); # relative to the current JSON text
         my $mess   = '';
         my $type   = 'U*';
 
@@ -1340,7 +1341,7 @@ BEGIN {
         }
 
         Carp::croak (
-            $no_rep ? "$error" : "$error, at character offset $self->{at} (before \"$mess\")"
+            $no_rep ? "$error" : "$error, at character offset $offset (before \"$mess\")"
         );
 
     }

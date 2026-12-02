@@ -63,4 +63,22 @@ for my $utf8 (0, 1) {
     like $@, qr/malformed JSON/, 'invalid following bytes are still rejected';
 }
 
+{
+    # offsets in errors are relative to the failing text, not to the batch
+    for my $utf8 (0, 1) {
+        for my $case (['[1][bad]', 1], ['["' . $value . '"] [bad]', 2]) {
+            my ($text, $offset) = @$case;
+            utf8::encode($text) if $utf8;
+            my $json = JSON::PP->new->utf8($utf8);
+            eval { my @values = $json->incr_parse($text) };
+            like $@, qr/at character offset $offset \(before "bad\]"\)/,
+                "list context reports offset $offset (utf8=$utf8)";
+            $json->incr_reset;
+            eval { my $v = $json->incr_parse($text); $v = $json->incr_parse };
+            like $@, qr/at character offset $offset \(before "bad\]"\)/,
+                "scalar context reports offset $offset (utf8=$utf8)";
+        }
+    }
+}
+
 done_testing;
