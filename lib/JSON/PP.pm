@@ -1621,13 +1621,13 @@ INCR_PARSE:
             last INCR_PARSE unless $self->{incr_nest};
             redo INCR_PARSE;
         } elsif ( $mode == INCR_M_NUM ) {
-            last INCR_PARSE if $p >= $len && $self->{incr_nest};
             while ( $len > $p ) {
-                $s = substr( $text, $p++, 1 );
-                next if defined $s and $s =~ /[0-9eE.+\-]/;
-                last;
+                last unless substr( $text, $p, 1 ) =~ /[0-9eE.+\-]/;
+                $p++;
             }
-            $p--;
+            # a number that reaches the end of the buffer may continue in the
+            # next chunk, even at the top level, so wait for a delimiter
+            last INCR_PARSE if $p >= $len;
             $self->{incr_mode} = INCR_M_JSON;
 
             last INCR_PARSE unless $self->{incr_nest};
@@ -2634,6 +2634,12 @@ whitespace) between the JSON objects or arrays, instead they must be
 concatenated back-to-back. If an error occurs, an exception will be
 raised as in the scalar context case. Note that in this case, any
 previously-parsed JSON texts will be lost.
+
+The parser extracts the longest unambiguous JSON prefix. In particular,
+a top-level number requires one character of lookahead that is not part
+of the number before it can be returned: C<12> alone might still become
+C<123> or C<12.3>, while C<12 > or C<12[> allows C<12> to be returned.
+Other JSON values can be returned as soon as their end is recognized.
 
 Example: Parse some JSON arrays/objects in a given string and return
 them.
