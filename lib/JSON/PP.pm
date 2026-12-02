@@ -701,18 +701,24 @@ BEGIN {
     }
 
     sub PP_decode_json {
-        my ($self, $text, $want_offset, $start) = @_;
+        my ($self, undef, $want_offset, $start) = @_;
 
         @$self{qw/at ch depth start/} = ($start || 0, '', 0, $start || 0);
 
-        if ( !defined $text or ref $text ) {
+        if ( !defined $_[1] or ref $_[1] ) {
             $self->_decode_error("malformed JSON string, neither array, object, number, string or atom");
         }
 
         my $props = $self->{PROPS};
 
         # Incremental batches are already encoded and use absolute byte offsets.
+        # They are read in place through a reference: after any copy of the
+        # incremental buffer, the next append to it costs its whole length.
+        my $text;
+        my $text_ref = \$_[1];
         if (!defined $start) {
+            $text     = $_[1];
+            $text_ref = \$text;
             if ( $self->{PROPS}[P_UTF8] ) {
                 my $encoding = _detect_utf_encoding($text);
                 if ($encoding ne 'UTF-8' and $encoding ne 'unknown') {
@@ -727,12 +733,12 @@ BEGIN {
             }
         }
 
-        $self->{len}  = length $text;
-        $self->{text} = $text;
+        $self->{len}  = length $$text_ref;
+        $self->{text} = $text_ref;
 
         if ($self->{max_size} > 1) {
             use bytes;
-            my $bytes = length $text;
+            my $bytes = length($$text_ref) - ($start || 0); # not the text already returned
             $self->_decode_error(
                 sprintf("attempted decode of JSON text of %s bytes size, but max_size is set to %s"
                     , $bytes, $self->{max_size}), 1
@@ -769,7 +775,7 @@ BEGIN {
     sub _next_chr {
         my $self = shift;
         return $self->{ch} = undef if($self->{at} >= $self->{len});
-        $self->{ch} = substr($self->{text}, $self->{at}++, 1);
+        $self->{ch} = substr(${$self->{text}}, $self->{at}++, 1);
     }
 
 
@@ -936,9 +942,9 @@ BEGIN {
             }
             else{
                 if ($self->{PROPS}[P_RELAXED] and $ch eq '#') { # correctly?
-                    pos($self->{text}) = $self->{at};
-                    $self->{text} =~ /\G([^\n]*(?:\r\n|\r|\n|$))/g;
-                    $self->{at} = pos($self->{text});
+                    pos(${$self->{text}}) = $self->{at};
+                    ${$self->{text}} =~ /\G([^\n]*(?:\r\n|\r|\n|$))/g;
+                    $self->{at} = pos(${$self->{text}});
                     $ch = $self->_next_chr;
                     next;
                 }
@@ -1128,7 +1134,7 @@ BEGIN {
 
     sub _word {
         my $self = shift;
-        my $word =  substr($self->{text},$self->{at}-1,4);
+        my $word =  substr(${$self->{text}},$self->{at}-1,4);
 
         if($word eq 'true'){
             $self->{at} += 3;
@@ -1142,7 +1148,7 @@ BEGIN {
         }
         elsif($word eq 'fals'){
             $self->{at} += 3;
-            if(substr($self->{text},$self->{at},1) eq 'e'){
+            if(substr(${$self->{text}},$self->{at},1) eq 'e'){
                 $self->{at}++;
                 $self->_next_chr;
                 return defined $self->{false} ? $self->{false} : $JSON::PP::false;
@@ -1176,7 +1182,7 @@ BEGIN {
 
         # According to RFC4627, hex or oct digits are invalid.
         if($ch eq '0'){
-            my $peek = substr($self->{text},$self->{at},1);
+            my $peek = substr(${$self->{text}},$self->{at},1);
             if($peek =~ /^[0-9a-dfA-DF]/){ # e may be valid (exponential)
                 $self->_decode_error("malformed number (leading zero must not be followed by another digit)");
             }
@@ -1270,7 +1276,7 @@ BEGIN {
         # comprise a well-formed UTF-8 encoded character, in which case,
         # return those bytes, setting $utf8_len to their count.
 
-        my $start_point = substr($self->{text}, $self->{at} - 1, $max_unicode_length);
+        my $start_point = substr(${$self->{text}}, $self->{at} - 1, $max_unicode_length);
 
         # Look no further than the maximum number of bytes in a single
         # character
@@ -1311,7 +1317,8 @@ BEGIN {
         my $self   = shift;
         my $error  = shift;
         my $no_rep = shift;
-        my $str    = defined $self->{text} ? substr($self->{text}, $self->{at}) : '';
+        # take only the part that can be shown, not a copy of the rest of the text
+        my $str    = defined $self->{text} ? substr(${$self->{text}}, $self->{at}, 20 * $max_unicode_length) : '';
         my $offset = $self->{at} - ($self->{start} || 0); # relative to the current JSON text
         my $mess   = '';
         my $type   = 'U*';
@@ -1411,6 +1418,7 @@ sub incr_reset {
 sub incr_text : lvalue {
     $_[0]->{_incr_parser} ||= JSON::PP::IncrParser->new;
 
+    $_[0]->{_incr_parser}->_incr_compact;
     if ( $_[0]->{_incr_parser}->{incr_pos} ) {
         Carp::croak("incr_text cannot be called when the incremental parser already started parsing");
     }
@@ -1471,6 +1479,7 @@ sub new {
         incr_nest    => 0,
         incr_text    => undef,
         incr_pos     => 0,
+        incr_start   => 0, # offset of the text not yet returned; see _incr_compact
         incr_mode    => 0,
         incr_encoded => 0, # incr_text holds UTF-8 encoded character input
     }, $class;
@@ -1506,6 +1515,7 @@ sub incr_parse {
         # appended, so a call costs nothing in proportion to the whole buffer.
         if ($character_input) {
             unless ( $self->{incr_encoded} ) {
+                $self->_incr_compact;
                 my $prefix = substr($self->{incr_text}, 0, $self->{incr_pos});
                 utf8::encode($prefix);
                 $self->{incr_pos} = length $prefix;
@@ -1515,7 +1525,7 @@ sub incr_parse {
         } else {
             utf8::downgrade($self->{incr_text}, 1) or Carp::croak("Wide character in subroutine entry");
         }
-        my $start = 0; # byte offset of the text not yet returned
+        my $start = $self->{incr_start}; # byte offset of the text not yet returned
         my @ret;
         my $ok = eval {
             while (1) {
@@ -1550,12 +1560,14 @@ sub incr_parse {
             1;
         };
         my $error = $@;
-        # Remove the returned values once per call, also on failure, so that
-        # incr_skip still refers to the value that failed.
-        if ($start) {
-            substr($self->{incr_text}, 0, $start, '');
-            $self->{incr_pos} -= $start;
-        }
+        # Keep the returned values in the buffer and only note where the rest
+        # starts, also on failure, so that incr_skip still refers to the value
+        # that failed. Removing them on every call made later copies of and
+        # appends to the buffer cost its whole length, so taking many small
+        # texts one per call took quadratic time; compacting once they fill
+        # half the buffer keeps it linear.
+        $self->{incr_start} = $start;
+        $self->_incr_compact if $start * 2 >= length $self->{incr_text};
         die $error unless $ok;
 
         if ( $wantarray ) {
@@ -1570,19 +1582,19 @@ sub incr_parse {
 
 sub _incr_parse {
     my ($self, $coder) = @_;
-    my $text = $self->{incr_text};
-    my $len = length $text;
+    my $text = \$self->{incr_text}; # a reference: a copy would make the next append cost the whole buffer
+    my $len = length $$text;
     my $p = $self->{incr_pos};
 
 INCR_PARSE:
     while ( $len > $p ) {
-        my $s = substr( $text, $p, 1 );
+        my $s = substr( $$text, $p, 1 );
         last INCR_PARSE unless defined $s;
         my $mode = $self->{incr_mode};
 
         if ( $mode == INCR_M_WS ) {
             while ( $len > $p ) {
-                $s = substr( $text, $p, 1 );
+                $s = substr( $$text, $p, 1 );
                 last INCR_PARSE unless defined $s;
                 if ( ord($s) > ord " " ) {
                     if ( $s eq '#' ) {
@@ -1603,7 +1615,7 @@ INCR_PARSE:
             redo INCR_PARSE;
         } elsif ( $mode == INCR_M_C0 or $mode == INCR_M_C1 ) {
             while ( $len > $p ) {
-                $s = substr( $text, $p, 1 );
+                $s = substr( $$text, $p, 1 );
                 last INCR_PARSE unless defined $s;
                 if ( $s eq "\n" ) {
                     $self->{incr_mode} = $self->{incr_mode} == INCR_M_C0 ? INCR_M_WS : INCR_M_JSON;
@@ -1616,7 +1628,7 @@ INCR_PARSE:
         } elsif ( $mode == INCR_M_TFN ) {
             last INCR_PARSE if $p >= $len && $self->{incr_nest};
             while ( $len > $p ) {
-                $s = substr( $text, $p++, 1 );
+                $s = substr( $$text, $p++, 1 );
                 next if defined $s and $s =~ /[rueals]/;
                 last;
             }
@@ -1627,20 +1639,20 @@ INCR_PARSE:
             redo INCR_PARSE;
         } elsif ( $mode == INCR_M_NUM ) {
             while ( $len > $p ) {
-                last unless substr( $text, $p, 1 ) =~ /[0-9eE.+\-]/;
+                last unless substr( $$text, $p, 1 ) =~ /[0-9eE.+\-]/;
                 $p++;
             }
             # a number that reaches the end of the buffer may continue in the
             # next chunk, even at the top level, so wait for a delimiter
             last INCR_PARSE if $p >= $len;
-            $self->_incr_nul($p) if substr( $text, $p, 1 ) eq "\x00";
+            $self->_incr_nul($p) if substr( $$text, $p, 1 ) eq "\x00";
             $self->{incr_mode} = INCR_M_JSON;
 
             last INCR_PARSE unless $self->{incr_nest};
             redo INCR_PARSE;
         } elsif ( $mode == INCR_M_STR ) {
             while ( $len > $p ) {
-                $s = substr( $text, $p, 1 );
+                $s = substr( $$text, $p, 1 );
                 last INCR_PARSE unless defined $s;
                 if ( $s eq '"' ) {
                     $p++;
@@ -1651,11 +1663,11 @@ INCR_PARSE:
                 }
                 elsif ( $s eq '\\' ) {
                     $p++;
-                    if ( !defined substr($text, $p, 1) ) {
+                    if ( !defined substr($$text, $p, 1) ) {
                         $self->{incr_mode} = INCR_M_BS;
                         last INCR_PARSE;
                     }
-                    $self->_incr_nul($p) if substr( $text, $p, 1 ) eq "\x00";
+                    $self->_incr_nul($p) if substr( $$text, $p, 1 ) eq "\x00";
                 }
                 elsif ( $s eq "\x00" ) {
                     $self->_incr_nul($p);
@@ -1664,7 +1676,7 @@ INCR_PARSE:
             }
         } elsif ( $mode == INCR_M_JSON ) {
             while ( $len > $p ) {
-                $s = substr( $text, $p++, 1 );
+                $s = substr( $$text, $p++, 1 );
                 if ( $s eq "\x00" ) {
                     $self->_incr_nul($p - 1);
                 } elsif ( $s =~ /^[\t\n\r ]$/) {
@@ -1714,6 +1726,7 @@ sub _incr_nul {
 
 
 sub incr_text {
+    $_[0]->_incr_compact;
     if ( $_[0]->{incr_pos} ) {
         Carp::croak("incr_text cannot be called when the incremental parser already started parsing");
     }
@@ -1722,10 +1735,22 @@ sub incr_text {
 }
 
 
+# remove the text that incr_parse has already returned; it stays in the buffer
+# between calls until then (see incr_parse)
+sub _incr_compact {
+    my $self = shift;
+    my $start = $self->{incr_start} or return;
+    $self->{incr_text}  = substr( $self->{incr_text}, $start ); # a new string, not a chopped one
+    $self->{incr_pos}  -= $start;
+    $self->{incr_start} = 0;
+}
+
+
 # turn a buffer kept encoded for character input back into characters
 sub _incr_text_unencode {
     my $self = shift;
     return unless $self->{incr_encoded};
+    $self->_incr_compact;
     my $prefix = substr($self->{incr_text}, 0, $self->{incr_pos});
     utf8::decode($prefix);
     $self->{incr_pos} = length $prefix;
@@ -1738,6 +1763,7 @@ sub incr_skip {
     my $self  = shift;
     $self->{incr_text} = substr( $self->{incr_text}, $self->{incr_pos} );
     $self->{incr_pos}     = 0;
+    $self->{incr_start}   = 0;
     $self->{incr_mode}    = 0;
     $self->{incr_nest}    = 0;
 }
@@ -1747,6 +1773,7 @@ sub incr_reset {
     my $self = shift;
     $self->{incr_text}    = undef;
     $self->{incr_pos}     = 0;
+    $self->{incr_start}   = 0;
     $self->{incr_mode}    = 0;
     $self->{incr_nest}    = 0;
     $self->{incr_encoded} = 0;
