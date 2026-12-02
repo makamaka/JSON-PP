@@ -1569,13 +1569,6 @@ sub incr_parse {
             return defined $ret[0] ? $ret[0] : undef;
         }
     }
-    elsif ( $max_size ) {
-        # void context only appends, but the buffered text must still respect max_size
-        my $size = do { use bytes; length $self->{incr_text} };
-        if ( $size > $max_size ) {
-            Carp::croak("attempted decode of JSON text of $size bytes size, but max_size is set to $max_size");
-        }
-    }
 }
 
 

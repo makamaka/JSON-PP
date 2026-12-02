@@ -66,7 +66,7 @@ for my $context ('list', 'scalar') {
 
 {
     my $json = JSON::PP->new->max_size(3);
-    eval { $json->incr_parse('1234') };
+    eval { my $value = $json->incr_parse('1234') };
     like $@, qr/max_size/, 'a pending number still counts against max_size';
 }
 
