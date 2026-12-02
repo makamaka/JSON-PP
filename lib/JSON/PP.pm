@@ -1009,14 +1009,16 @@ BEGIN {
         my $self = shift;
         $self->_decode_error('malformed JSON string, neither array, object, number, string or atom') unless $self->{PROPS}[P_ALLOW_TAGS];
 
+        # a tag is one nesting level, around both its name and its value, as in JSON::XS 4.05
+        if (++$self->{depth} > $self->{max_depth}) {
+            $self->{at}--; # report the "(" itself, as JSON::XS does
+            $self->_decode_error('json text or perl structure exceeds maximum nesting level (max_depth set too low?)');
+        }
+
         $self->_next_chr();
         $self->_white();
 
-        # a "(" here recurses straight back into _tag, so charge it against max_depth
-        $self->_decode_error('json text or perl structure exceeds maximum nesting level (max_depth set too low?)')
-                                                    if (++$self->{depth} > $self->{max_depth});
         my $tag = $self->_value();
-        --$self->{depth};
         return unless defined $tag;
         $self->_decode_error('malformed JSON string, (tag) must be a string') if ref $tag;
 
@@ -1030,17 +1032,8 @@ BEGIN {
         $self->_next_chr();
         $self->_white();
 
-        my $val;
-        if (defined $self->{ch} and $self->{ch} eq '[') {
-            $val = $self->_value(); # _array charges this level itself
-        }
-        else {
-            # ("a")("a")... recurses through the value too
-            $self->_decode_error('json text or perl structure exceeds maximum nesting level (max_depth set too low?)')
-                                                    if (++$self->{depth} > $self->{max_depth});
-            $val = $self->_value();
-            --$self->{depth};
-        }
+        my $val = $self->_value();
+        --$self->{depth};
         return unless defined $val;
         $self->_decode_error('malformed JSON string, tag value must be an array') unless ref $val eq 'ARRAY';
 

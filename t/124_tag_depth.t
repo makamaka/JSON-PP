@@ -12,12 +12,20 @@ my $json = JSON::PP->new->allow_tags;
 is_deeply $json->decode('("Tagged::Values")[1,"text"]'),
     bless([1, 'text'], 'Tagged::Values'), 'tagged values still decode';
 
+# as in JSON::XS 4.05, a tag is one level and its argument array another
+is_deeply $json->max_depth(2)->decode('("Tagged::Values")[1]'),
+    bless([1], 'Tagged::Values'), 'a tag and its array take two levels';
+eval { $json->max_depth(1)->decode('("Tagged::Values")[1]') };
+like $@, qr/maximum nesting level .*, at character offset 19 /, 'the argument array exceeds a max_depth of 1';
+
 my $nested = '("Tagged::Values")[("Tagged::Values")[1]]';
-is_deeply $json->max_depth(2)->decode($nested),
+is_deeply $json->max_depth(4)->decode($nested),
     bless([bless([1], 'Tagged::Values')], 'Tagged::Values'),
-    'a tag costs no level beyond its argument array';
-eval { $json->max_depth(1)->decode($nested) };
-like $@, qr/maximum nesting/, 'tag argument arrays still obey max_depth';
+    'nested tags take two levels each';
+eval { $json->max_depth(2)->decode($nested) };
+like $@, qr/maximum nesting level .*, at character offset 19 /, 'the inner tag is reported at its "("';
+eval { $json->max_depth(3)->decode($nested) };
+like $@, qr/maximum nesting/, 'the inner argument array still obeys max_depth';
 
 $json->max_depth(32);
 eval { $json->decode('(' x 33) };
