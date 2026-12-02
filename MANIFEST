@@ -74,6 +74,7 @@ t/core_bools.t
 t/gh_28_json_test_suite.t
 t/gh_29_trailing_false_value.t
 t/incr_nul.t
+t/incr_wide_char.t
 t/large_input_error.t
 t/nonref_boolean.t
 t/rt_116998_wrong_character_offset.t

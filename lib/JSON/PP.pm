@@ -1486,6 +1486,11 @@ sub incr_parse {
     $self->_incr_text_unencode if $coder->get_utf8;
 
     if ( defined $text ) {
+        # reject wide characters before appending, as JSON::XS does, so that
+        # they do not stay in the buffer and fail every later call
+        if ( $coder->get_utf8 ) {
+            utf8::downgrade( $text, 1 ) or Carp::croak("Wide character in subroutine entry");
+        }
         utf8::encode( $text ) if $self->{incr_encoded};
         $self->{incr_text} .= $text;
     }
