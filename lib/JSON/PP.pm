@@ -2312,7 +2312,7 @@ the empty list when they are set to the default.
 If C<$enable> is true (or missing), then C<decode>, will produce standard
 perl boolean values. Equivalent to calling:
 
-    $json->boolean_values(!!1, !!0)
+    $json->boolean_values(!!0, !!1)
 
 C<get_core_bools> will return true if this has been set. On perl 5.36, it will
 also return true if the boolean values have been set to perl's core booleans
@@ -2885,7 +2885,7 @@ C<1>, which get turned into C<false> and C<true> atoms in JSON. You can
 also use C<JSON::PP::false> and C<JSON::PP::true> to improve
 readability.
 
-   to_json [\0, JSON::PP::true]      # yields [false,true]
+   encode_json [\0, JSON::PP::true]  # yields [false,true]
 
 =item JSON::PP::true, JSON::PP::false
 
