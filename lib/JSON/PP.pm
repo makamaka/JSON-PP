@@ -808,11 +808,12 @@ BEGIN {
             OUTER: while( defined($ch = $self->_next_chr()) ){
 
                 if($ch eq $boundChar){
-                    $self->_next_chr();
-
-                    if ($utf16) {
+                    if (defined $utf16) {
+                        $self->{at}--;
                         $self->_decode_error("missing low surrogate character in surrogate pair");
                     }
+
+                    $self->_next_chr();
 
                     utf8::decode($s) if($is_utf8);
 
@@ -820,6 +821,11 @@ BEGIN {
                 }
                 elsif($ch eq '\\'){
                     $ch = $self->_next_chr();
+                    # a high surrogate must be followed by a \u escape
+                    if (defined $utf16 and defined $ch and $ch ne 'u') {
+                        $self->{at} -= 2;
+                        $self->_decode_error("missing low surrogate character in surrogate pair");
+                    }
                     if(exists $escapes{$ch}){
                         $s .= $escapes{$ch};
                     }
@@ -834,6 +840,9 @@ BEGIN {
 
                         # U+D800 - U+DBFF
                         if ($u =~ /^[dD][89abAB][0-9a-fA-F]{2}/) { # UTF-16 high surrogate?
+                            if (defined $utf16) {
+                                $self->_decode_error("surrogate pair expected");
+                            }
                             $utf16 = $u;
                         }
                         # U+DC00 - U+DFFF
@@ -870,6 +879,11 @@ BEGIN {
                     }
                 }
                 else{
+
+                    if (defined $utf16) {
+                        $self->{at}--;
+                        $self->_decode_error("missing low surrogate character in surrogate pair");
+                    }
 
                     if ( $ch =~ /[[:^ascii:]]/ ) {
                         unless( $ch = $self->_is_valid_utf8($ch, \$utf8_len) ) {

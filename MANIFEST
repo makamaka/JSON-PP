@@ -81,6 +81,7 @@ t/nonref_boolean.t
 t/rt_116998_wrong_character_offset.t
 t/rt_122270_old_xs_boolean.t
 t/rt_90071_incr_parse.t
+t/surrogate_pair.t
 t/tag_encode.t
 t/unicode_escape.t
 t/zero-mojibake.t
