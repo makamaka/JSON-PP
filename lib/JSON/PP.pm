@@ -851,9 +851,9 @@ BEGIN {
                             }
 
                             my $hex = hex( $u );
-                            if ( chr $u =~ /[[:^ascii:]]/ ) {
+                            if ( chr($hex) =~ /[[:^ascii:]]/ ) {
                                 $is_utf8 = 1;
-                                $s .= _decode_unicode($u) || next;
+                                $s .= _decode_unicode($u);
                             }
                             else {
                                 $s .= chr $hex;
