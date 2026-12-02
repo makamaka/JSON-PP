@@ -1604,9 +1604,11 @@ INCR_PARSE:
                         redo INCR_PARSE;
                     }
                 }
+                $self->_incr_nul($p) if $s eq "\x00";
                 $p++;
             }
         } elsif ( $mode == INCR_M_BS ) {
+            $self->_incr_nul($p) if $s eq "\x00";
             $p++;
             $self->{incr_mode} = INCR_M_STR;
             redo INCR_PARSE;
@@ -1618,6 +1620,7 @@ INCR_PARSE:
                     $self->{incr_mode} = $self->{incr_mode} == INCR_M_C0 ? INCR_M_WS : INCR_M_JSON;
                     last;
                 }
+                $self->_incr_nul($p) if $s eq "\x00";
                 $p++;
             }
             next;
@@ -1641,6 +1644,7 @@ INCR_PARSE:
             # a number that reaches the end of the buffer may continue in the
             # next chunk, even at the top level, so wait for a delimiter
             last INCR_PARSE if $p >= $len;
+            $self->_incr_nul($p) if substr( $text, $p, 1 ) eq "\x00";
             $self->{incr_mode} = INCR_M_JSON;
 
             last INCR_PARSE unless $self->{incr_nest};
@@ -1662,6 +1666,10 @@ INCR_PARSE:
                         $self->{incr_mode} = INCR_M_BS;
                         last INCR_PARSE;
                     }
+                    $self->_incr_nul($p) if substr( $text, $p, 1 ) eq "\x00";
+                }
+                elsif ( $s eq "\x00" ) {
+                    $self->_incr_nul($p);
                 }
                 $p++;
             }
@@ -1669,8 +1677,7 @@ INCR_PARSE:
             while ( $len > $p ) {
                 $s = substr( $text, $p++, 1 );
                 if ( $s eq "\x00" ) {
-                    $p--;
-                    last INCR_PARSE;
+                    $self->_incr_nul($p - 1);
                 } elsif ( $s =~ /^[\t\n\r ]$/) {
                     if ( !$self->{incr_nest} ) {
                         $p--; # do not eat the whitespace, let the next round do it
@@ -1705,6 +1712,15 @@ INCR_PARSE:
 
     $self->{incr_pos} = $p;
     $self->{incr_parsing} = $p ? 1 : 0; # for backward compatibility
+}
+
+
+sub _incr_nul {
+    my ($self, $p) = @_;
+    # a NUL byte is never valid, and stopping at it would buffer input forever;
+    # skip it so that incr_skip gets past it, as JSON::XS 4.05 does
+    $self->{incr_pos} = $p + 1;
+    Carp::croak("invalid NUL character in JSON text");
 }
 
 
