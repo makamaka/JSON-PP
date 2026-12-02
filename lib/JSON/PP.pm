@@ -373,7 +373,12 @@ sub allow_bigint {
                             ) );
                         }
                     }
-                    return '("'.$obj_class.'")['.join(',', @results).']';
+                    # FREEZE results are perl values: encode them like array elements
+                    encode_error("json text or perl structure exceeds maximum nesting level (max_depth set too low?)")
+                                         if (++$self->{depth} > $self->{max_depth});
+                    my $values = join(',', map { ref($_) ? $self->object_to_json($_) : $self->value_to_json($_) } @results);
+                    --$self->{depth};
+                    return '(' . $self->string_to_json($obj_class) . ')[' . $values . ']';
                 }
 
                 if ( $self->{PROPS}[P_CONVERT_BLESSED] and $obj->can('TO_JSON') ) {
