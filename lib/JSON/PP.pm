@@ -747,7 +747,8 @@ BEGIN {
 
         my $result = $self->_value();
 
-        if ( !$props->[ P_ALLOW_NONREF ] and !ref $result ) {
+        # true and false decode to JSON::PP::Boolean objects, but are not JSON texts either
+        if ( !$props->[ P_ALLOW_NONREF ] and ( !ref $result or ref $result eq 'JSON::PP::Boolean' ) ) {
                 $self->_decode_error(
                 'JSON text must be an object or array (but found number, string, true, false or null,'
                        . ' use allow_nonref to allow this)', 1);
