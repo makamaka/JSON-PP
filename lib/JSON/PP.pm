@@ -1319,7 +1319,9 @@ BEGIN {
         my $mess   = '';
         my $type   = 'U*';
 
-        for my $c ( unpack( $type, $str ) ) { # emulate pv_uni_display() ?
+        # At most 20 characters are shown, so unpack only the bytes they can
+        # occupy rather than turning the whole rest of the text into a list.
+        for my $c ( unpack( $type, substr( $str, 0, 20 * $max_unicode_length ) ) ) { # emulate pv_uni_display() ?
             my $chr_c = chr($c);
             $mess .=  $chr_c eq '\\' ? '\\\\'
                     : $chr_c =~ /[[:print:]]/ ? $chr_c
