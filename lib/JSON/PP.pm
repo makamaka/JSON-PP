@@ -1422,6 +1422,7 @@ sub incr_text : lvalue {
     if ( $_[0]->{_incr_parser}->{incr_pos} ) {
         Carp::croak("incr_text cannot be called when the incremental parser already started parsing");
     }
+    $_[0]->{_incr_parser}->_incr_text_unencode;
     $_[0]->{_incr_parser}->{incr_text};
 }
 
@@ -1479,6 +1480,7 @@ sub new {
         incr_text    => undef,
         incr_pos     => 0,
         incr_mode    => 0,
+        incr_encoded => 0, # incr_text holds UTF-8 encoded character input
     }, $class;
 }
 
@@ -1488,7 +1490,11 @@ sub incr_parse {
 
     $self->{incr_text} = '' unless ( defined $self->{incr_text} );
 
+    # the buffer is kept UTF-8 encoded between calls only for character input
+    $self->_incr_text_unencode if $coder->get_utf8;
+
     if ( defined $text ) {
+        utf8::encode( $text ) if $self->{incr_encoded};
         $self->{incr_text} .= $text;
     }
 
@@ -1497,13 +1503,18 @@ sub incr_parse {
     if ( defined wantarray ) {
         my $wantarray = wantarray;
         my $character_input = !$coder->get_utf8;
-        # Work on byte offsets within this batch: repeated character-offset
-        # lookups into a long Unicode buffer can take quadratic time.
+        # Work on byte offsets: repeated character-offset lookups into a long
+        # Unicode buffer can take quadratic time. Character input is encoded
+        # once and then kept encoded, with new chunks encoded as they are
+        # appended, so a call costs nothing in proportion to the whole buffer.
         if ($character_input) {
-            my $prefix = substr($self->{incr_text}, 0, $self->{incr_pos});
-            utf8::encode($prefix);
-            $self->{incr_pos} = length $prefix;
-            utf8::encode($self->{incr_text});
+            unless ( $self->{incr_encoded} ) {
+                my $prefix = substr($self->{incr_text}, 0, $self->{incr_pos});
+                utf8::encode($prefix);
+                $self->{incr_pos} = length $prefix;
+                utf8::encode($self->{incr_text});
+                $self->{incr_encoded} = 1;
+            }
         } else {
             utf8::downgrade($self->{incr_text}, 1) or Carp::croak("Wide character in subroutine entry");
         }
@@ -1547,12 +1558,6 @@ sub incr_parse {
         if ($start) {
             substr($self->{incr_text}, 0, $start, '');
             $self->{incr_pos} -= $start;
-        }
-        if ($character_input) {
-            my $prefix = substr($self->{incr_text}, 0, $self->{incr_pos});
-            utf8::decode($prefix);
-            $self->{incr_pos} = length $prefix;
-            utf8::decode($self->{incr_text});
         }
         die $error unless $ok;
 
@@ -1706,7 +1711,20 @@ sub incr_text {
     if ( $_[0]->{incr_pos} ) {
         Carp::croak("incr_text cannot be called when the incremental parser already started parsing");
     }
+    $_[0]->_incr_text_unencode;
     $_[0]->{incr_text};
+}
+
+
+# turn a buffer kept encoded for character input back into characters
+sub _incr_text_unencode {
+    my $self = shift;
+    return unless $self->{incr_encoded};
+    my $prefix = substr($self->{incr_text}, 0, $self->{incr_pos});
+    utf8::decode($prefix);
+    $self->{incr_pos} = length $prefix;
+    utf8::decode($self->{incr_text});
+    $self->{incr_encoded} = 0;
 }
 
 
@@ -1725,6 +1743,7 @@ sub incr_reset {
     $self->{incr_pos}     = 0;
     $self->{incr_mode}    = 0;
     $self->{incr_nest}    = 0;
+    $self->{incr_encoded} = 0;
 }
 
 ###############################

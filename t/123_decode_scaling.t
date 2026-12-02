@@ -33,6 +33,25 @@ for my $utf8 (0, 1) {
 }
 
 {
+    # character input is kept encoded between calls; callers still see characters
+    my $json = JSON::PP->new;
+    is_deeply scalar $json->incr_parse('[1] ["' . $value . '"]'), [1], 'one value from a Unicode buffer';
+    $json->incr_parse('["' . $value . '"]');
+    is $json->incr_text, ' ["' . $value . '"]["' . $value . '"]', 'incr_text returns characters after more input';
+    is_deeply [$json->incr_parse], [[$value], [$value]], 'the rest is decoded after incr_text was read';
+    $json->incr_text = '["' . $value . '"]';
+    is_deeply scalar $json->incr_parse, [$value], 'incr_text can still be assigned characters';
+    is_deeply scalar $json->incr_parse('["' . $value . '"]'), [$value], 'and parsing continues after it';
+
+    my @values;
+    $json->incr_reset;
+    for my $chunk (split //, ('["' . $value . '"] ') x 3) {
+        push @values, $json->incr_parse($chunk);
+    }
+    is_deeply \@values, [([$value]) x 3], 'one character per call';
+}
+
+{
     my @calls;
     my $error = bless {}, 'DecodeFailure';
     my $json = JSON::PP->new->filter_json_object(sub {
