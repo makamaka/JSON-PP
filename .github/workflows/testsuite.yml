@@ -63,8 +63,11 @@ jobs:
       - uses: actions/checkout@v7
       - name: perl -V
         run: perl -V
+      - name: Install Test::More
+        run: cpanm Test::More@0.88
+        if: ${{ matrix.perl-version == '5.8-buster' }}
       - name: Install dependencies
-        run: curl -sL https://git.io/cpm | perl - install -g --with-recommends --with-test --with-configure --show-build-log-on-failure
+        run: cpanm --installdeps .
       - name: Makefile.PL
         run: perl -I$(pwd) Makefile.PL
       - name: make test
