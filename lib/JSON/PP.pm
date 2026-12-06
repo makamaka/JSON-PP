@@ -256,7 +256,7 @@ sub get_boolean_values {
 }
 
 sub filter_json_object {
-    if (defined $_[1] and ref $_[1] eq 'CODE') {
+    if (defined $_[1] and ref $_[1] and (reftype($_[1]) || '') eq 'CODE') {
         $_[0]->{cb_object} = $_[1];
     } else {
         delete $_[0]->{cb_object};
@@ -269,7 +269,7 @@ sub filter_json_single_key_object {
     if (@_ == 1 or @_ > 3) {
         Carp::croak("Usage: JSON::PP::filter_json_single_key_object(self, key, callback = undef)");
     }
-    if (defined $_[2] and ref $_[2] eq 'CODE') {
+    if (defined $_[2] and ref $_[2] and (reftype($_[2]) || '') eq 'CODE') {
         $_[0]->{cb_sk_object}->{$_[1]} = $_[2];
     } else {
         delete $_[0]->{cb_sk_object}->{$_[1]};
