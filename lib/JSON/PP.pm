@@ -1823,9 +1823,9 @@ JSON::PP - JSON::XS compatible pure-Perl module.
 
 =head1 DESCRIPTION
 
-JSON::PP is a pure perl JSON decoder/encoder, and (almost) compatible to much
+JSON::PP is a pure perl JSON decoder/encoder, and (almost) compatible with the much
 faster L<JSON::XS> written by Marc Lehmann in C. JSON::PP works as
-a fallback module when you use L<JSON> module without having
+a fallback module when you use the L<JSON> module without having
 installed JSON::XS.
 
 Because of this fallback feature of JSON.pm, JSON::PP tries not to
@@ -1833,8 +1833,8 @@ be more JavaScript-friendly than JSON::XS (i.e. not to escape extra
 characters such as U+2028 and U+2029, etc),
 in order for you not to lose such JavaScript-friendliness silently
 when you use JSON.pm and install JSON::XS for speed or by accident.
-If you need JavaScript-friendly RFC7159-compliant pure perl module,
-try L<JSON::Tiny>, which is derived from L<Mojolicious> web
+If you need a JavaScript-friendly RFC7159-compliant pure perl module,
+try L<JSON::Tiny>, which is derived from the L<Mojolicious> web
 framework and is also smaller and faster than JSON::PP.
 
 JSON::PP has been in the Perl core since Perl 5.14, mainly for
@@ -1862,8 +1862,8 @@ Except being faster.
 
     $perl_scalar = decode_json $json_text
 
-The opposite of C<encode_json>: expects an UTF-8 (binary) string and tries
-to parse that as an UTF-8 encoded JSON text, returning the resulting
+The opposite of C<encode_json>: expects a UTF-8 (binary) string and tries
+to parse that as a UTF-8 encoded JSON text, returning the resulting
 reference. Croaks on error.
 
 This function call is functionally identical to:
@@ -1878,9 +1878,9 @@ Except being faster.
 
 Returns true if the passed scalar represents either JSON::PP::true or
 JSON::PP::false, two constants that act like C<1> and C<0> respectively
-and are also used to represent JSON C<true> and C<false> in Perl strings.
+and are also used to represent JSON C<true> and C<false> in Perl.
 
-On perl 5.36 and above, will also return true when given one of perl's
+On perl 5.36 and above, it will also return true when given one of perl's
 standard boolean values, such as the result of a comparison.
 
 See L</MAPPING>, below, for more information on how JSON values are mapped to
@@ -1972,7 +1972,7 @@ in files or databases, not when talking to other JSON encoders/decoders.
 
 If C<$enable> is true (or missing), then the C<encode> method will encode
 the JSON result into UTF-8, as required by many protocols, while the
-C<decode> method expects to be handled an UTF-8-encoded string.  Please
+C<decode> method expects to be handled a UTF-8-encoded string.  Please
 note that UTF-8-encoded strings do not contain any characters outside the
 range C<0..255>, they are thus useful for bytewise/binary I/O. In future
 versions, enabling this option might enable autodetection of the UTF-16
@@ -2068,7 +2068,7 @@ Example, space_before and indent disabled, space_after enabled:
 
 If C<$enable> is true (or missing), then C<decode> will accept some
 extensions to normal JSON syntax (see below). C<encode> will not be
-affected in anyway. I<Be aware that this option makes you accept invalid
+affected in any way. I<Be aware that this option makes you accept invalid
 JSON texts as if they were valid!>. I suggest only to use this option to
 parse application-specific files written by humans (configuration files,
 resource files etc.)
@@ -2084,7 +2084,7 @@ Currently accepted extensions are:
 
 JSON I<separates> array elements and key-value pairs with commas. This
 can be annoying if you write JSON texts manually and want to be able to
-quickly append elements, so this extension accepts comma at the end of
+quickly append elements, so this extension accepts a comma at the end of
 such items not just between them:
 
    [
@@ -2157,7 +2157,7 @@ onwards).
 
 This option is useful if you want the same data structure to be encoded as
 the same JSON text (given the same overall settings). If it is disabled,
-the same hash might be encoded differently even if contains the same data,
+the same hash might be encoded differently even if it contains the same data,
 as key-value pairs have no inherent ordering in Perl.
 
 This setting has no effect when decoding JSON texts.
@@ -2199,7 +2199,7 @@ If C<$enable> is true (or missing), then C<encode> will I<not> throw an
 exception when it encounters values it cannot represent in JSON (for
 example, filehandles) but instead will encode a JSON C<null> value. Note
 that blessed objects are not included here and are handled separately by
-c<allow_blessed>.
+C<allow_blessed>.
 
 If C<$enable> is false (the default), then C<encode> will throw an
 exception when it encounters anything it cannot encode as JSON.
@@ -2303,7 +2303,7 @@ the empty list when they are set to the default.
 
     $json->core_bools([$enable]);
 
-If C<$enable> is true (or missing), then C<decode>, will produce standard
+If C<$enable> is true (or missing), then C<decode> will produce standard
 perl boolean values. Equivalent to calling:
 
     $json->boolean_values(!!0, !!1)
@@ -2321,7 +2321,7 @@ for compatibility with L<Cpanel::JSON::XS>.
 
 When C<$coderef> is specified, it will be called from C<decode> each
 time it decodes a JSON object. The only argument is a reference to
-the newly-created hash. If the code references returns a single scalar
+the newly-created hash. If the code reference returns a single scalar
 (which need not be a reference), this value (or rather a copy of it) is
 inserted into the deserialised data structure. If it returns an empty
 list (NOTE: I<not> C<undef>, which is a valid scalar), the original
@@ -2357,7 +2357,7 @@ single-key callback were specified.
 If C<$coderef> is omitted or undefined, the corresponding callback will be
 disabled. There can only ever be one callback for a given key.
 
-As this callback gets called less often then the C<filter_json_object>
+As this callback gets called less often than the C<filter_json_object>
 one, decoding speed will not usually suffer as much. Therefore, single-key
 objects make excellent targets to serialise Perl objects into, especially
 as single-key JSON objects are as close to the type-tagged value concept
@@ -2419,7 +2419,7 @@ or decoding. If a higher nesting level is detected in JSON text or a Perl
 data structure, then the encoder and decoder will stop and croak at that
 point.
 
-Nesting level is defined by number of hash- or arrayrefs that the encoder
+Nesting level is defined by the number of hash- or arrayrefs that the encoder
 needs to traverse to reach a given point or the number of C<{> or C<[>
 characters without their matching closing parenthesis crossed to reach a
 given character in a string.
@@ -2440,7 +2440,7 @@ See L<JSON::XS/SECURITY CONSIDERATIONS> for more info on why this is useful.
 
 Set the maximum length a JSON text may have (in bytes) where decoding is
 being attempted. The default is C<0>, meaning no limit. When C<decode>
-is called on a string that is longer then this many bytes, it will not
+is called on a string that is longer than this many bytes, it will not
 attempt to decode the string but throw an exception. This setting has no
 effect on C<encode> (yet).
 
@@ -2449,7 +2449,8 @@ C<0> is specified).
 
 The limit also applies to the incremental parser: C<incr_parse> croaks when
 a JSON text, or the input buffered while waiting for a complete one, exceeds
-it, in every calling context.
+it. A call in void context only appends to the buffer, as in JSON::XS; the
+next call in scalar or list context checks everything buffered.
 
 See L<JSON::XS/SECURITY CONSIDERATIONS> for more info on why this is useful.
 
@@ -2486,7 +2487,7 @@ and you need to know where the JSON text ends.
 
 The following flags and properties are for JSON::PP only. If you use
 any of these, you can't make your application run faster by replacing
-JSON::PP with JSON::XS. If you need these and also speed boost,
+JSON::PP with JSON::XS. If you need these and also a speed boost,
 you might want to try L<Cpanel::JSON::XS>, a fork of JSON::XS by
 Reini Urban, which supports some of these (with a different set of
 incompatibilities). Most of these historical flags are only kept
@@ -2501,7 +2502,7 @@ If C<$enable> is true (or missing), then C<decode> will accept
 invalid JSON texts that contain strings that begin and end with
 single quotation marks. C<encode> will not be affected in any way.
 I<Be aware that this option makes you accept invalid JSON texts
-as if they were valid!>. I suggest only to use this option to
+as if they were valid!>. I suggest using this option only to
 parse application-specific files written by humans (configuration
 files, resource files etc.)
 
@@ -2521,7 +2522,7 @@ If C<$enable> is true (or missing), then C<decode> will accept
 invalid JSON texts that contain JSON objects whose names don't
 begin and end with quotation marks. C<encode> will not be affected
 in any way. I<Be aware that this option makes you accept invalid JSON
-texts as if they were valid!>. I suggest only to use this option to
+texts as if they were valid!>. I suggest using this option only to
 parse application-specific files written by humans (configuration
 files, resource files etc.)
 
@@ -2536,8 +2537,8 @@ valid JSON texts.
     $enabled = $json->get_allow_bignum
 
 If C<$enable> is true (or missing), then C<decode> will convert
-big integers Perl cannot handle as integer into L<Math::BigInt>
-objects and convert floating numbers into L<Math::BigFloat>
+big integers Perl cannot handle as integers into L<Math::BigInt>
+objects and convert floating-point numbers into L<Math::BigFloat>
 objects. C<encode> will convert C<Math::BigInt> and C<Math::BigFloat>
 objects into JSON numbers.
 
@@ -2580,12 +2581,12 @@ valid JSON texts.
 If C<$enable> is true (or missing), then C<encode> will explicitly
 escape I<slash> (solidus; C<U+002F>) characters to reduce the risk of
 XSS (cross site scripting) that may be caused by C<< </script> >>
-in a JSON text, with the cost of bloating the size of JSON texts.
+in a JSON text, at the cost of bloating the size of JSON texts.
 
 This option may be useful when you embed JSON in HTML, but embedding
 arbitrary JSON in HTML (by some HTML template toolkit or by string
 interpolation) is risky in general. You must escape necessary
-characters in correct order, depending on the context.
+characters in the correct order, depending on the context.
 
 C<decode> will not be affected in any way.
 
@@ -2598,7 +2599,7 @@ This option is only useful when you also enable C<indent> or C<pretty>.
 
 JSON::XS indents with three spaces when you C<encode> (if requested
 by C<indent> or C<pretty>), and the number cannot be changed.
-JSON::PP allows you to change/get the number of indent spaces with these
+JSON::PP allows you to change/get the number of indent spaces with this
 mutator/accessor. The default number of spaces is three (the same as
 JSON::XS), and the acceptable range is from C<0> (no indentation;
 it'd be better to disable indentation by C<indent(0)>) to C<15>.
@@ -2609,16 +2610,16 @@ it'd be better to disable indentation by C<indent(0)>) to C<15>.
     $json = $json->sort_by($subroutine_name)
 
 If you just want to sort keys (names) in JSON objects when you
-C<encode>, enable C<canonical> option (see above) that allows you to
+C<encode>, enable the C<canonical> option (see above) that allows you to
 sort object keys alphabetically.
 
 If you do need to sort non-alphabetically for whatever reasons,
 you can give a code reference (or a subroutine name) to C<sort_by>,
-then the argument will be passed to Perl's C<sort> built-in function.
+and it will be passed to Perl's C<sort> built-in function.
 
 As the sorting is done in the JSON::PP scope, you usually need to
-prepend C<JSON::PP::> to the subroutine name, and the special variables
-C<$a> and C<$b> used in the subroutine used by C<sort> function.
+prepend C<JSON::PP::> to the subroutine name and to the special variables
+C<$a> and C<$b> in the subroutine used by C<sort> function.
 
 Example:
 
@@ -2634,7 +2635,7 @@ Example:
 
 Note that C<sort_by> affects all the plain hashes in the data structure.
 If you need finer control, C<tie> necessary hashes with a module that
-implements ordered hash (such as L<Hash::Ordered> and L<Tie::IxHash>).
+implements an ordered hash (such as L<Hash::Ordered> and L<Tie::IxHash>).
 C<canonical> and C<sort_by> don't affect the key order in C<tie>d
 hashes.
 
@@ -2664,7 +2665,7 @@ early as the full parser, for example, it doesn't detect mismatched
 parentheses. The only thing it guarantees is that it starts decoding as
 soon as a syntactically valid JSON text has been seen. This means you need
 to set resource limits (e.g. C<max_size>) to ensure the parser will stop
-parsing in the presence if syntax errors.
+parsing in the presence of syntax errors.
 
 The following methods implement this incremental parser.
 
@@ -2721,7 +2722,7 @@ This method returns the currently stored JSON fragment as an lvalue, that
 is, you can manipulate it. This I<only> works when a preceding call to
 C<incr_parse> in I<scalar context> successfully returned an object. Under
 all other circumstances you must not call this function (I mean it.
-although in simple tests it might actually work, it I<will> fail under
+Although in simple tests it might actually work, it I<will> fail under
 real world conditions). As a special exception, you can also call this
 method before having parsed anything.
 
@@ -2740,7 +2741,7 @@ JSON object or b) parsing multiple JSON objects separated by non-JSON text
 This will reset the state of the incremental parser and will remove
 the parsed text from the input buffer so far. This is useful after
 C<incr_parse> died, in which case the input buffer and incremental parser
-state is left unchanged, to skip the text parsed so far and to reset the
+state are left unchanged, to skip the text parsed so far and to reset the
 parse state.
 
 The difference to C<incr_reset> is that only text until the parse error
@@ -2839,7 +2840,7 @@ anywhere outside strings and go till the end of the line.
 =item tagged values (C<< (I<tag>)I<value> >>).
 
 Another nonstandard extension to the JSON syntax, enabled with the
-C<allow_tags> setting, are tagged values. In this implementation, the
+C<allow_tags> setting, is tagged values. In this implementation, the
 I<tag> must be a perl package/class name encoded as a JSON string, and the
 I<value> must be a JSON array encoding optional constructor arguments.
 
@@ -2901,7 +2902,7 @@ below, for details.
 Simple Perl scalars (any scalar that is not a reference) are the most
 difficult objects to encode: JSON::PP will encode undefined scalars as
 JSON C<null> values, scalars that have last been used in a string context
-before encoding as JSON strings, and anything else as number value:
+before encoding as JSON strings, and anything else as a number value:
 
    # dump as number
    encode_json [2]                      # yields [2]
@@ -2921,7 +2922,7 @@ You can force the type to be a JSON string by stringifying it:
    "$x";        # stringified
    $x .= "";    # another, more awkward way to stringify
    print $x;    # perl does it for you, too, quite often
-                # (but for older perls)
+                # (but only on older perls)
 
 You can force the type to be a JSON number by numifying it:
 
@@ -2932,23 +2933,23 @@ You can force the type to be a JSON number by numifying it:
 You can not currently force the type in other, less obscure, ways.
 
 Since version 2.91_01, JSON::PP uses a different number detection logic
-that converts a scalar that is possible to turn into a number safely.
-The new logic is slightly faster, and tends to help people who use older
-perl or who want to encode complicated data structure. However, this may
-results in a different JSON text from the one JSON::XS encodes (and
+that converts a scalar that can safely be turned into a number.
+The new logic is slightly faster, and tends to help people who use an older
+perl or who want to encode complicated data structures. However, this may
+result in a different JSON text from the one JSON::XS encodes (and
 thus may break tests that compare entire JSON texts). If you do
 need the previous behavior for compatibility or for finer control,
-set PERL_JSON_PP_USE_B environmental variable to true before you
+set the PERL_JSON_PP_USE_B environmental variable to true before you
 C<use> JSON::PP (or JSON.pm).
 
 Note that numerical precision has the same meaning as under Perl (so
 binary to decimal conversion follows the same rules as in Perl, which
-can differ to other languages). Also, your perl interpreter might expose
+can differ from other languages). Also, your perl interpreter might expose
 extensions to the floating point numbers of your platform, such as
-infinities or NaN's - these cannot be represented in JSON, and it is an
+infinities or NaNs - these cannot be represented in JSON, and it is an
 error to pass those in.
 
-JSON::PP (and JSON::XS) trusts what you pass to C<encode> method
+JSON::PP (and JSON::XS) trust that what you pass to the C<encode> method
 (or C<encode_json> function) is a clean, validated data structure with
 values that can be represented as valid JSON values only, because it's
 not from an external data source (as opposed to JSON texts you pass to
@@ -3043,12 +3044,12 @@ C<JSON::PP> throws an exception.
 
 For deserialisation there are only two cases to consider: either
 nonstandard tagging was used, in which case C<allow_tags> decides,
-or objects cannot be automatically be deserialised, in which
+or objects cannot automatically be deserialised, in which
 case you can use postprocessing or the C<filter_json_object> or
 C<filter_json_single_key_object> callbacks to get some real objects our of
 your JSON.
 
-This section only considers the tagged value case: a tagged JSON object
+This section only considers the tagged value case: if a tagged JSON object
 is encountered during decoding and C<allow_tags> is disabled, a parse
 error will result (as if tagged values were not part of the grammar).
 
@@ -3087,7 +3088,7 @@ some confusion on what these do, so here is a short comparison:
 C<utf8> controls whether the JSON text created by C<encode> (and expected
 by C<decode>) is UTF-8 encoded or not, while C<latin1> and C<ascii> only
 control whether C<encode> escapes character values outside their respective
-codeset range. Neither of these flags conflict with each other, although
+codeset range. Neither of these flags conflicts with each other, although
 some combinations make less sense than others.
 
 Care has been taken to make all flags symmetrical with respect to
@@ -3130,7 +3131,7 @@ of the input string must have any value > 255, as UTF-8 does not allow
 that.
 
 The C<utf8> flag therefore switches between two modes: disabled means you
-will get a Unicode string in Perl, enabled means you get an UTF-8 encoded
+will get a Unicode string in Perl, enabled means you get a UTF-8 encoded
 octet/binary string in Perl.
 
 =item C<latin1> or C<ascii> flags enabled
@@ -3147,7 +3148,7 @@ the same thing as an ASCII string in Perl).
 
 If C<utf8> is enabled, you still get a correct UTF-8-encoded string,
 regardless of these flags, just some more characters will be escaped using
-C<\uXXXX> then before.
+C<\uXXXX> than before.
 
 Note that ISO-8859-1-I<encoded> strings are not compatible with UTF-8
 encoding, while ASCII-encoded strings are. That is because the ISO-8859-1
@@ -3156,10 +3157,10 @@ a subset of Unicode), while ASCII is.
 
 Surprisingly, C<decode> will ignore these flags and so treat all input
 values as governed by the C<utf8> flag. If it is disabled, this allows you
-to decode ISO-8859-1- and ASCII-encoded strings, as both strict subsets of
+to decode ISO-8859-1- and ASCII-encoded strings, as both are strict subsets of
 Unicode. If it is enabled, you can correctly decode UTF-8 encoded strings.
 
-So neither C<latin1> nor C<ascii> are incompatible with the C<utf8> flag -
+So neither C<latin1> nor C<ascii> is incompatible with the C<utf8> flag -
 they only govern when the JSON output engine escapes a character or not.
 
 The main use for C<latin1> is to relatively efficiently store binary data
@@ -3167,7 +3168,7 @@ as JSON, at the expense of breaking compatibility with most JSON decoders.
 
 The main use for C<ascii> is to force the output to not contain characters
 with values > 127, which means you can interpret the resulting string
-as UTF-8, ISO-8859-1, ASCII, KOI8-R or most about any character set and
+as UTF-8, ISO-8859-1, ASCII, KOI8-R or almost any character set and
 8-bit-encoding, and still get the same data structure back. This is useful
 when your channel for JSON transfer is not 8-bit clean or the encoding
 might be mangled in between (e.g. in mail), and works because ASCII is a
