@@ -1,7 +1,5 @@
 package JSON::PP;
 
-# JSON-2.0
-
 use 5.008;
 use strict;
 
@@ -13,14 +11,10 @@ use JSON::PP::Boolean;
 
 use Carp ();
 use Scalar::Util qw(blessed reftype refaddr);
-#use Devel::Peek;
 
 our $VERSION = '4.18';
 
 our @EXPORT = qw(encode_json decode_json from_json to_json);
-
-# instead of hash-access, i tried index-access for speed.
-# but this method is not faster than what i expected. so it will be changed.
 
 use constant P_ASCII                => 0;
 use constant P_LATIN1               => 1;
@@ -480,7 +474,7 @@ sub allow_bigint {
             # detect numbers
             # string & "" -> ""
             # number & "" -> 0 (with warning)
-            # nan and inf can detect as numbers, so check with * 0
+            # nan and inf can be detected as numbers, so check with * 0
             return unless length((my $dummy = "") & $value);
             return unless 0 + $value eq $value;
             return 1 if $value * 0 == 0;
