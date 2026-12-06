@@ -73,6 +73,8 @@ t/126_incr_numbers.t
 t/core_bools.t
 t/gh_28_json_test_suite.t
 t/gh_29_trailing_false_value.t
+t/gh_54_context_sensitive_read_file.t
+t/gh_89_space_after_comma.t
 t/incr_nul.t
 t/incr_scalar_drain.t
 t/incr_wide_char.t
