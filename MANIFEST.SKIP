@@ -18,3 +18,5 @@ JSON-
 pod\.txt
 MYMETA\.*
 author/
+^t_.*
+^patch.*
