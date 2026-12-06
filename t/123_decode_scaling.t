@@ -7,13 +7,13 @@ use JSON::PP;
 my $value = join '', map { chr($_) } (0xe9, 0x100, 0x10000);
 my $encoded = '"' . ($value x 128) . '"';
 utf8::encode($encoded);
-is(JSON::PP->new->utf8->decode($encoded), $value x 128,
+is(JSON::PP->new->utf8->allow_nonref->decode($encoded), $value x 128,
     'bounded lookahead preserves adjacent two-, three- and four-byte characters');
-eval { JSON::PP->new->utf8->decode('"' . "\xc4" . '"') };
+eval { JSON::PP->new->utf8->allow_nonref->decode('"' . "\xc4" . '"') };
 like $@, qr/malformed UTF-8/, 'truncated multibyte input is still rejected';
 
 for my $utf8 (0, 1) {
-    my $json = JSON::PP->new->utf8($utf8);
+    my $json = JSON::PP->new->utf8($utf8)->allow_nonref;
     my $unit = '"' . $value . '" ';
     utf8::encode($unit) if $utf8;
     my @values = $json->incr_parse(($unit x 2048) . '["tail');

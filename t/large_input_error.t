@@ -18,7 +18,7 @@ for my $case (
 ) {
     my ($text, $excerpt) = @$case;
     eval { JSON::PP->new->decode($text) };
-    (my $error = $@) =~ s/ at \S+ line \d+\.\n\z//;
+    (my $error = $@) =~ s/ at \S+ line \d+\.?\n\z//;
     is $error, qq{$prefix (before "$excerpt")},
         'error excerpt for ' . length($text) . ' characters';
 }

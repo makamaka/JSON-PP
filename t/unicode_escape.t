@@ -24,7 +24,8 @@ is_deeply decode_json(qq(["$zero"])), ['0'], 'decode_json';
 # every escape outside the surrogate range decodes to its own character
 my @cp = (0 .. 0xD7FF, 0xE000 .. 0xFFFF);
 my $text = '"' . u(@cp) . '"';
-my $want = join '', map { chr } @cp;
+# perl before 5.14 warns about chr() of noncharacters such as U+FFFE
+my $want = do { no warnings 'utf8'; join '', map { chr } @cp };
 for my $mode ('', 'utf8') {
     my $j = JSON::PP->new->allow_nonref;
     $j->utf8 if $mode;
