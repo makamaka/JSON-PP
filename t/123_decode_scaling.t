@@ -2,6 +2,7 @@ use strict;
 use warnings;
 use Test::More;
 use JSON::PP;
+#SKIP_ALL_UNLESS_PP 4.19
 
 my $value = join '', map { chr($_) } (0xe9, 0x100, 0x10000);
 my $encoded = '"' . ($value x 128) . '"';
@@ -78,8 +79,10 @@ for my $utf8 (0, 1) {
 {
     my $json = JSON::PP->new->utf8;
     is_deeply scalar $json->incr_parse('[]' . "\xff"), [], 'scalar parsing leaves invalid following bytes for the next call';
+    { #SKIP_IF_XS
     eval { scalar $json->incr_parse };
     like $@, qr/malformed JSON/, 'invalid following bytes are still rejected';
+    }
 }
 
 {

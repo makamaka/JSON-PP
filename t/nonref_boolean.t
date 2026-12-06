@@ -2,6 +2,9 @@ use strict;
 use warnings;
 use Test::More;
 use JSON::PP;
+#SKIP_ALL_UNLESS_PP 4.19
+#SKIP_ALL_UNLESS_XS 4.0
+#SKIP_ALL_IF_CPANEL
 
 # true and false decode to JSON::PP::Boolean objects, which slipped past
 # the allow_nonref check that only looked for non-references

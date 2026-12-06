@@ -2,6 +2,8 @@ use strict;
 use warnings;
 use Test::More;
 use JSON::PP;
+#SKIP_ALL_UNLESS_PP 4.19
+#SKIP_ALL_UNLESS_XS 3.0
 
 {
     package Tagged::Values;

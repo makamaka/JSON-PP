@@ -2,6 +2,7 @@ use strict;
 use warnings;
 use Test::More;
 use JSON::PP;
+#SKIP_ALL_UNLESS_PP 4.19
 
 # A text returned by scalar incr_parse stays in the buffer until it fills
 # half of it; these tests check that nothing outside incr_parse can see it.
@@ -59,10 +60,14 @@ for my $utf8 (0, 1) {
     my $json = JSON::PP->new;
     $json->incr_parse("[1][2,\0[3]");
     is_deeply scalar $json->incr_parse, [1], 'before a NUL: first text';
+    { #SKIP_IF_CPANEL
+    { #SKIP_UNLESS_XS 4.05, 2
     eval { my $value = $json->incr_parse };
     like $@, qr/invalid NUL character/, 'the NUL is reported';
     $json->incr_skip;
     is_deeply scalar $json->incr_parse, [3], 'incr_skip skips past the NUL';
+    }
+    }
 }
 
 {

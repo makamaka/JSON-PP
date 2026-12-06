@@ -2,6 +2,7 @@ use strict;
 use warnings;
 use Test::More;
 use JSON::PP;
+#SKIP_ALL_UNLESS_PP 4.19
 
 # Escapes are built with chr(92) so that no tool rewrites them.
 my $bs = chr 92;

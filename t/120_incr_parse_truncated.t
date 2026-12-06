@@ -85,7 +85,13 @@ run_test('1', sub {
     my $coder = JSON::PP->new;
     my $res = eval { $coder->incr_parse($input) };
     my $e = $@; # test more clobbers $@, we need it twice
+    { #SKIP_UNLESS_PP 4.19, 1
+    { #SKIP_UNLESS_XS 4.06, 1
+    { #SKIP_IF_CPANEL
     ok (!defined $res, "truncated input='$input' waits for a delimiter");
+    }
+    }
+    }
     ok (!$e, "no error for input='$input'");
     unlike ($e, qr/malformed JSON string/, "'malformed JSON string' json string error for input='$input'");
 });

@@ -2,6 +2,9 @@ use strict;
 use warnings;
 use Test::More;
 use JSON::PP;
+#SKIP_ALL_UNLESS_PP 4.19
+#SKIP_ALL_UNLESS_XS 4.06
+#SKIP_ALL_IF_CPANEL
 
 # collect every value, calling incr_parse in the given context per chunk;
 # an exception is returned in place of the values

@@ -2,6 +2,7 @@ use strict;
 use warnings;
 use Test::More;
 use JSON::PP;
+#SKIP_ALL_UNLESS_PP 4.19
 
 # in utf8 mode, a chunk with a wide character was appended before it was
 # rejected, so it stayed in the buffer and every later call failed; like

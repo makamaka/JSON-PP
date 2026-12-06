@@ -2,6 +2,7 @@ use strict;
 use warnings;
 use Test::More;
 use JSON::PP;
+#SKIP_ALL_UNLESS_PP 4.19
 
 eval { require Math::BigFloat; 1 }
     or plan skip_all => 'Math::BigFloat is not available';

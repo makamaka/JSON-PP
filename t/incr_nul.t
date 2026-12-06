@@ -2,6 +2,9 @@ use strict;
 use warnings;
 use Test::More;
 use JSON::PP;
+#SKIP_ALL_UNLESS_PP 4.19
+#SKIP_ALL_UNLESS_XS 4.06
+#SKIP_ALL_IF_CPANEL
 
 # the incremental scanner stopped at a NUL byte and waited for more input
 # forever; like JSON::XS 4.05, it now croaks

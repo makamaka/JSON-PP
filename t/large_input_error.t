@@ -2,6 +2,9 @@ use strict;
 use warnings;
 use Test::More;
 use JSON::PP;
+#SKIP_ALL_UNLESS_PP 2.27400
+#SKIP_ALL_IF_XS
+#SKIP_ALL_IF_CPANEL
 
 my $prefix = 'malformed JSON string, neither array, object, number, string or atom, at character offset 1';
 
