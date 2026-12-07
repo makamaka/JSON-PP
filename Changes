@@ -1,5 +1,21 @@
 Revision history for Perl extension JSON::PP.
 
+4.19 2026-12-07
+    With the help of AI tools,
+    - incr_parse: reject NUL bytes instead of stalling (CVE-2026-118864, Ivan Kolesnyk++)
+    - incr_parse: top-level numbers need a trailing delimiter, e.g. whitespace (Ivan Kolesnyk++)
+    - fix quadratic time in decode and incr_parse (CVE-2026-118863, Ivan Kolesnyk++)
+    - fix quadratic time when scalar incr_parse returns texts one by one
+    - incr_parse without utf8 no longer decodes valid UTF-8 byte strings
+    - count tagged values against max_depth when decoding (CVE-2026-118862, Ivan Kolesnyk++)
+    - allow_bignum: no huge expansion of BigFloat exponents (CVE-2026-118861, Ivan Kolesnyk++)
+    - allow_tags: encode FREEZE results and escape the class name
+    - allow_nonref(0): reject top-level true and false
+    - utf8 incr_parse: reject a wide character chunk before appending it
+    - bound the memory used to build decode error messages
+    - fix decoding of "\u0030" (Tomohiro Momose++)
+    - require a low surrogate right after a high surrogate (GH#101, Tomohiro Momose++)
+
 4.18 2026-03-20
     - fix duplicate specification warning (GH#93, 88; Heiko Jansen++)
     - fix typo (GH#92, sobrado8086++; GH#96, Grinnz++)
