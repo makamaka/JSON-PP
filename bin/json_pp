@@ -32,12 +32,12 @@ if ( $version ) {
 
 $json_opt = '' if $json_opt eq '-';
 
-my %json_opt;
+my @json_opt;
 for my $opt (split /,/, $json_opt) {
     my ($key, $value) = split /=/, $opt, 2;
     $value = 1 unless defined $value;
-    die "'$_' is not a valid json option" unless $allow_json_opt{$key};
-    $json_opt{$key} = $value;
+    die "'$key' is not a valid json option" unless $allow_json_opt{$key};
+    push @json_opt, [$key, $value];
 }
 
 my %F = (
@@ -49,9 +49,10 @@ my %F = (
        : /^.\x00\x00\x00/s ? "utf-32le"
        : /^.\x00.\x00/s    ? "utf-16le"
        :                     "utf-8";
-      for my $key (keys %json_opt) {
+      for my $opt (@json_opt) {
+        my ($key, $value) = @$opt;
         next if $key eq 'utf8';
-        $json->$key($json_opt{$key});
+        $json->$key($value);
       }
       $json->decode( Encode::decode($enc, $_) );
    },
@@ -67,10 +68,13 @@ my %T = (
    'null' => sub { "" },
    'json' => sub {
       my $json = JSON::PP->new->utf8;
-      for my $key (keys %json_opt) {
-        $json->$key($json_opt{$key});
+      for my $opt (@json_opt) {
+        my ($key, $value) = @$opt;
+        $json->$key($value);
+        if ($key eq 'pretty' and $value) {
+          $json->canonical;
+        }
       }
-      $json->canonical if $json_opt{pretty};
       $json->encode( $_ );
    },
    'dumper' => sub {
@@ -90,7 +94,7 @@ $F{$opt_from}
    or die "$opt_from: not a valid fromformat\n";
 
 $T{$opt_to}
-   or die "$opt_from: not a valid toformat\n";
+   or die "$opt_to: not a valid toformat\n";
 
 {
   local $/;
