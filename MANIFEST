@@ -70,6 +70,7 @@ t/123_decode_scaling.t
 t/124_tag_depth.t
 t/125_bignum_output.t
 t/126_incr_numbers.t
+t/200_json_pp.t
 t/core_bools.t
 t/gh_28_json_test_suite.t
 t/gh_29_trailing_false_value.t
