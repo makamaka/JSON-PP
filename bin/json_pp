@@ -36,7 +36,7 @@ my %json_opt;
 for my $opt (split /,/, $json_opt) {
     my ($key, $value) = split /=/, $opt, 2;
     $value = 1 unless defined $value;
-    die "'$_' is not a valid json option" unless $allow_json_opt{$key};
+    die "'$key' is not a valid json option" unless $allow_json_opt{$key};
     $json_opt{$key} = $value;
 }
 
@@ -90,7 +90,7 @@ $F{$opt_from}
    or die "$opt_from: not a valid fromformat\n";
 
 $T{$opt_to}
-   or die "$opt_from: not a valid toformat\n";
+   or die "$opt_to: not a valid toformat\n";
 
 {
   local $/;
