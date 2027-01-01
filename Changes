@@ -1,5 +1,8 @@
 Revision history for Perl extension JSON::PP.
 
+4.20 2027-01-02
+    - fix json_pp options (GH#102, xzsxhcs++)
+
 4.19 2026-12-07
     With the help of AI tools,
     - incr_parse: reject NUL bytes instead of stalling (CVE-2026-118864, Ivan Kolesnyk++)

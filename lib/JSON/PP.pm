@@ -12,7 +12,7 @@ use JSON::PP::Boolean;
 use Carp ();
 use Scalar::Util qw(blessed reftype refaddr);
 
-our $VERSION = '4.19';
+our $VERSION = '4.20';
 
 our @EXPORT = qw(encode_json decode_json from_json to_json);
 
@@ -1478,7 +1478,7 @@ use constant INCR_M_C1   => 5;
 use constant INCR_M_TFN  => 6;
 use constant INCR_M_NUM  => 7;
 
-our $VERSION = '4.19';
+our $VERSION = '4.20';
 
 sub new {
     my ( $class ) = @_;

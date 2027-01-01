@@ -11,7 +11,7 @@ overload::import('overload',
     fallback => 1,
 );
 
-our $VERSION = '4.19';
+our $VERSION = '4.20';
 
 1;
 
